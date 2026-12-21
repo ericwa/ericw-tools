@@ -351,14 +351,21 @@ public:
     contentflags_t face_get_contents(
         const std::string &texname, const surfflags_t &flags, contentflags_t, bool transwater) const override
     {
+        // If using external textures, we must consider the texture name without the path
+        std::string_view texname_no_path(texname);
+        size_t pathsep_index = texname_no_path.find_last_of('/');
+        if (pathsep_index != texname_no_path.npos) {
+            texname_no_path = texname_no_path.substr(pathsep_index + 1);
+        }
+
         // check for strong content indicators
-        if (!Q_strcasecmp(texname.data(), "origin")) {
+        if (!Q_strcasecmp(texname_no_path.data(), "origin")) {
             return contentflags_t::make(EWT_INVISCONTENTS_ORIGIN);
-        } else if (!Q_strcasecmp(texname.data(), "hint") || !Q_strcasecmp(texname.data(), "hintskip")) {
+        } else if (!Q_strcasecmp(texname_no_path.data(), "hint") || !Q_strcasecmp(texname_no_path.data(), "hintskip")) {
             return contentflags_t::make(EWT_VISCONTENTS_EMPTY);
-        } else if (!Q_strcasecmp(texname.data(), "clip")) {
+        } else if (!Q_strcasecmp(texname_no_path.data(), "clip")) {
             return contentflags_t::make(EWT_INVISCONTENTS_PLAYERCLIP);
-        } else if ((texname[0] == '*') || (texname[0] == '!' && allows_hl_contents)) {
+        } else if ((texname_no_path[0] == '*') || (texname_no_path[0] == '!' && allows_hl_contents)) {
             // non-Q2: -transwater implies liquids are detail and translucent
             contents_int_t liquid_flags = 0;
             if (transwater) {
@@ -369,17 +376,17 @@ public:
             if (allows_hl_contents) {
                 contents_int_t current_flag = 0;
 
-                if (string_istarts_with(texname, "!cur_0")) {
+                if (string_istarts_with(texname_no_path, "!cur_0")) {
                     current_flag = EWT_CFLAG_CURRENT_0;
-                } else if (string_istarts_with(texname, "!cur_90")) {
+                } else if (string_istarts_with(texname_no_path, "!cur_90")) {
                     current_flag = EWT_CFLAG_CURRENT_90;
-                } else if (string_istarts_with(texname, "!cur_180")) {
+                } else if (string_istarts_with(texname_no_path, "!cur_180")) {
                     current_flag = EWT_CFLAG_CURRENT_180;
-                } else if (string_istarts_with(texname, "!cur_270")) {
+                } else if (string_istarts_with(texname_no_path, "!cur_270")) {
                     current_flag = EWT_CFLAG_CURRENT_270;
-                } else if (string_istarts_with(texname, "!cur_up")) {
+                } else if (string_istarts_with(texname_no_path, "!cur_up")) {
                     current_flag = EWT_CFLAG_CURRENT_UP;
-                } else if (string_istarts_with(texname, "!cur_dwn")) {
+                } else if (string_istarts_with(texname_no_path, "!cur_dwn")) {
                     current_flag = EWT_CFLAG_CURRENT_DOWN;
                 }
 
@@ -388,14 +395,14 @@ public:
                 }
             }
 
-            if (!Q_strncasecmp(texname.data() + 1, "lava", 4)) {
+            if (!Q_strncasecmp(texname_no_path.data() + 1, "lava", 4)) {
                 return contentflags_t::make(EWT_VISCONTENTS_LAVA | liquid_flags);
-            } else if (!Q_strncasecmp(texname.data() + 1, "slime", 5)) {
+            } else if (!Q_strncasecmp(texname_no_path.data() + 1, "slime", 5)) {
                 return contentflags_t::make(EWT_VISCONTENTS_SLIME | liquid_flags);
             } else {
                 return contentflags_t::make(EWT_VISCONTENTS_WATER | liquid_flags);
             }
-        } else if (!Q_strncasecmp(texname.data(), "sky", 3)) {
+        } else if (!Q_strncasecmp(texname_no_path.data(), "sky", 3)) {
             return contentflags_t::make(EWT_VISCONTENTS_SKY);
         }
 
